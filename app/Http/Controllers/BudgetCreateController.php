@@ -817,7 +817,7 @@ class BudgetCreateController extends Controller
                 }
 
                 $branchCode = $data[0]['branch_code'] ?? null;
-                $validBranches = array_column(BudgetRoleService::GL_ACTUAL_TEMPLATE_BRANCHES, 0);
+                $validBranches = array_column(DashboardService::getAllBranches(), 'code');
                 if (! in_array($branchCode, $validBranches, true)) {
                     return response()->json(['status' => 'error', 'message' => 'กรุณาเลือกสาขาให้ถูกต้อง']);
                 }

@@ -76,6 +76,6 @@ class BudgetListController extends Controller
             'glat_branches_json' => $allBranches,
             'is_view_only' => $isViewOnly,
             'is_privileged' => $isPrivileged,
-        ], BudgetRoleService::getBranchSelectionContext($request)));
+        ], BudgetRoleService::getBranchSelectionContext($request, $allBranches)));
     }
 }

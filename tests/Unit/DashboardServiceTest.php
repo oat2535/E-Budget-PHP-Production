@@ -12,13 +12,19 @@ class DashboardServiceTest extends TestCase
     public function test_get_all_branches(): void
     {
         $all = DashboardService::getAllBranches();
-        $this->assertCount(count(BudgetRoleService::GL_ACTUAL_TEMPLATE_BRANCHES), $all);
-        $codes = array_column($all, 'code');
-        $this->assertContains('HO', $codes);
-        $this->assertContains('PM', $codes);
-        $this->assertContains('R5', $codes);
-        $this->assertContains('AP', $codes);
-        $this->assertContains('BN', $codes);
+        $tlph = DashboardService::getTlphBranches();
+
+        $this->assertNotEmpty($all);
+        $this->assertSame($tlph, $all);
+
+        $map = array_column($all, 'name', 'code');
+        $this->assertArrayHasKey('HO', $map);
+        $this->assertArrayHasKey('PM', $map);
+        $this->assertArrayHasKey('R5', $map);
+        $this->assertArrayHasKey('AP', $map);
+        $this->assertArrayHasKey('BN', $map);
+        $this->assertArrayHasKey('TK', $map);
+        $this->assertSame('ทองหล่อฉลองภูเก็ต สาขาเกาะแก้ว', $map['TK']);
     }
 
     public function test_get_tlph_branches(): void

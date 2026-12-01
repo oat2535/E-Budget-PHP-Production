@@ -94,4 +94,61 @@ class FrontendContractsTest extends TestCase
         $this->assertStringContainsString('__testIdlePopup', $html);
         $this->assertStringContainsString('ebudget_last_activity', $html);
     }
+
+    public function test_branch_options_resolve_tk_sub_branch_name_from_base_sub_branch(): void
+    {
+        $extractBranchMap = function (string $html): array {
+            $this->assertSame(
+                1,
+                preg_match('/<script id="branch-options-data" type="application\/json">(.*?)<\/script>/s', $html, $matches),
+                'Expected #branch-options-data JSON payload in response HTML'
+            );
+            $decoded = json_decode($matches[1], true);
+            $this->assertIsArray($decoded);
+            return array_column($decoded, 'name', 'code');
+        };
+
+        $admin = new User(['username' => 'admin']);
+        $admin->is_superuser = true;
+
+        $addResp = $this->actingAs($admin)->get('/add');
+        $addResp->assertStatus(200);
+        $this->assertSame('ทองหล่อฉลองภูเก็ต สาขาเกาะแก้ว', $extractBranchMap($addResp->getContent())['TK'] ?? null);
+
+        $listResp = $this->actingAs($admin)->get('/');
+        $listResp->assertStatus(200);
+        $this->assertSame('ทองหล่อฉลองภูเก็ต สาขาเกาะแก้ว', $extractBranchMap($listResp->getContent())['TK'] ?? null);
+
+        // Multi-branch non-admin user (e.g. TP, TK) must resolve TK name instead of 'TK - TK'
+        $multiBranchUser = new User(['username' => 'phuket_mgr']);
+        $multiBranchUser->is_superuser = false;
+
+        $sessionData = [
+            'branch_info' => [
+                'branches' => ['TP', 'TK'],
+                'needs_selection' => true,
+                'department_id' => null,
+                'is_manager' => true,
+                'is_admin' => false,
+                'bank_account_note' => 'MANAGER',
+                'bank_sub_name' => 'TP,TK',
+                'is_executive_view_only' => false,
+                'is_district_view_only' => false,
+                'is_view_only' => false,
+            ],
+            '_imedx_profile_last_checked' => time(),
+        ];
+
+        $multiAddResp = $this->actingAs($multiBranchUser)->withSession($sessionData)->get('/add');
+        $multiAddResp->assertStatus(200);
+        $multiAddMap = $extractBranchMap($multiAddResp->getContent());
+        $this->assertSame('ทองหล่อฉลองภูเก็ต', $multiAddMap['TP'] ?? null);
+        $this->assertSame('ทองหล่อฉลองภูเก็ต สาขาเกาะแก้ว', $multiAddMap['TK'] ?? null);
+
+        $multiListResp = $this->actingAs($multiBranchUser)->withSession($sessionData)->get('/');
+        $multiListResp->assertStatus(200);
+        $multiListMap = $extractBranchMap($multiListResp->getContent());
+        $this->assertSame('ทองหล่อฉลองภูเก็ต', $multiListMap['TP'] ?? null);
+        $this->assertSame('ทองหล่อฉลองภูเก็ต สาขาเกาะแก้ว', $multiListMap['TK'] ?? null);
+    }
 }

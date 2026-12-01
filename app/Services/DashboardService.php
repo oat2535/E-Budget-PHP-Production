@@ -83,13 +83,13 @@ class DashboardService
         return round((float) $val, 2);
     }
 
+    /**
+     * Load all TLPH sub-branches from `base_sub_branch` (branch_id_id = 'TLPH').
+     * Used across Add Budget, Edit Document, GL Actual Template, and Dashboard filters.
+     */
     public static function getAllBranches(): array
     {
-        $branches = [];
-        foreach (BudgetRoleService::GL_ACTUAL_TEMPLATE_BRANCHES as [$code, $name]) {
-            $branches[] = ['code' => $code, 'name' => $name];
-        }
-        return $branches;
+        return self::getTlphBranches();
     }
 
     public static function canViewAllBranchesDashboard(Request $request): bool

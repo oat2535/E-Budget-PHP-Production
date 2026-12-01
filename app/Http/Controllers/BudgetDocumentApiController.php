@@ -21,6 +21,7 @@ use App\Models\ToolsEquipment;
 use App\Models\VetManpower;
 use App\Services\BudgetRoleService;
 use App\Services\BudgetService;
+use App\Services\DashboardService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -455,7 +456,7 @@ class BudgetDocumentApiController extends Controller
 
         if ($docType === 'GL Actual Template') {
             $chosenBranch = $data[0]['branch_code'] ?? null;
-            $validBranches = array_column(BudgetRoleService::GL_ACTUAL_TEMPLATE_BRANCHES, 0);
+            $validBranches = array_column(DashboardService::getAllBranches(), 'code');
             if (! in_array($chosenBranch, $validBranches, true)) {
                 return response()->json(['status' => 'error', 'message' => 'กรุณาเลือกสาขาให้ถูกต้อง']);
             }

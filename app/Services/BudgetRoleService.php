@@ -34,6 +34,7 @@ class BudgetRoleService
         ['SV', 'สาขาสุขุมวิท'],
         ['TN', 'สาขาติวานนท์'],
         ['TP', 'ทองหล่อฉลองภูเก็ต'],
+        ['TK', 'ทองหล่อฉลองภูเก็ต สาขาเกาะแก้ว'],
         ['PM', 'สาขาประดิษฐ์มนูธรรม'],
         ['BN', 'สาขาบางนา'],
         ['HO', 'สำนักงานใหญ่'],
@@ -442,19 +443,19 @@ class BudgetRoleService
         return $query->where('create_eid', $user->username);
     }
 
-    public static function getBranchSelectionContext(Request $request): array
+    public static function getBranchSelectionContext(Request $request, ?array $allBranches = null): array
     {
         $info = self::getBranchInfo($request);
         $user = $request->user();
         if ($user && self::isPrivilegedUserAccount($user, $request)) {
-            $allBranches = DashboardService::getAllBranches();
+            $allBranches ??= DashboardService::getAllBranches();
             $options = [];
             foreach ($allBranches as $b) {
                 $options[] = ['code' => $b['code'], 'name' => $b['name']];
             }
             $hasHo = false;
             foreach ($options as $o) {
-                if ($o['code'] === 'HO') {
+                if (strtoupper(trim((string) $o['code'])) === 'HO') {
                     $hasHo = true;
                     break;
                 }
@@ -475,17 +476,18 @@ class BudgetRoleService
             ];
         }
 
-        $allBranches = DashboardService::getAllBranches();
+        $allBranches ??= DashboardService::getAllBranches();
         $branchNameMap = [];
         foreach ($allBranches as $b) {
-            $branchNameMap[$b['code']] = $b['name'];
+            $branchNameMap[strtoupper(trim((string) $b['code']))] = $b['name'];
         }
 
         $options = [];
         foreach ($info['branches'] ?? [] as $code) {
+            $normalizedCode = strtoupper(trim((string) $code));
             $options[] = [
                 'code' => $code,
-                'name' => $branchNameMap[$code] ?? $code,
+                'name' => $branchNameMap[$normalizedCode] ?? $code,
             ];
         }
 
@@ -618,8 +620,11 @@ class BudgetRoleService
         $includeBu = false;
 
         $validBranchIds = [];
-        foreach (self::GL_ACTUAL_TEMPLATE_BRANCHES as [$bCode, $bName]) {
-            $validBranchIds[strtoupper($bCode)] = true;
+        foreach (DashboardService::getAllBranches() as $b) {
+            $code = strtoupper(trim((string) ($b['code'] ?? '')));
+            if ($code !== '') {
+                $validBranchIds[$code] = true;
+            }
         }
 
         foreach ($rawTokens as $rawToken) {
