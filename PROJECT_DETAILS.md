@@ -60,7 +60,7 @@ flowchart TD
 - **Frontend & UI:** Blade Templates, SB Admin Pro, Bootstrap 5, JSpreadsheet (JExcel CE), JSuites, TomSelect, DataTables, FontAwesome 6, Feather Icons, ฟอนต์ Metropolis
 
 ### 2.2 ระบบตรวจสอบและวินิจฉัยสภาพแวดล้อม (System Diagnostics & Health Check)
-- **URL Endpoint:** `/dianosis` หรือ `/diagnosis` (เข้าถึงได้โดยตรงผ่านเบราว์เซอร์)
+- **URL Endpoint:** `/dianosis` หรือ `/diagnosis` (**ต้องเข้าสู่ระบบก่อน**: ผู้ที่ยังไม่ login จะถูกพาไปหน้า Login พร้อมข้อความเตือน แล้วกลับมายังหน้าเดิมหลัง login ส่วน `?format=json` จะตอบ HTTP 401)
 - **คุณสมบัติ:**
   - แสดงผลเวอร์ชัน **PHP** (เช่น `8.3.36` / `8.3.37`) และ **Laravel Framework** (เช่น `13.43.0`)
   - ตรวจสอบสถานะส่วนขยายสำคัญ (`bcmath`, `pdo_pgsql`, `zip`, `mbstring`, `intl`)
@@ -79,10 +79,24 @@ flowchart TD
 2. **Native Bcrypt & Hash Validation:** รองรับการยืนยันรหัสผ่านบัญชีระบบมาตรฐาน PHP 8.3 & Laravel 13 โดยปลดระวางสถาปัตยกรรม Python Django ออกจากระบบโดยสมบูรณ์
 
 ### 3.2 การควบคุมสิทธิ์ตามบทบาท (Role-Based Access Control)
-- **IT-Admin / Superuser:** ดูแลความปลอดภัย, จัดการปีงบประมาณ, ควบคุมการ Freeze ระบบ, อัปเดตข้อมูลทุกสาขา
-- **Executive View-Only:** ตรวจสอบงบประมาณและ P&L แดชบอร์ดภาพรวมทุกสาขา (ไม่มีสิทธิ์สร้างหรือแก้ไขเอกสาร)
-- **District Manager:** จัดการและกำกับดูแลกลุ่มสาขาที่ได้รับมอบหมาย
-- **Branch Officer / Manager:** จัดทำและแก้ไขเอกสารงบประมาณเฉพาะสาขาของตนเอง
+บทบาทกำหนดจากค่า `emp.bank_account_note` และ `emp.bank_sub_name` ในฐานข้อมูล iMedX (ประมวลผลที่ `BudgetRoleService` แล้วเก็บใน session key `branch_info` ตอน login เพื่อไม่ต้อง query ซ้ำทุก request)
+
+| บทบาท | เงื่อนไขจาก `bank_account_note` | สิทธิ์ |
+| :--- | :--- | :--- |
+| **Admin (Privileged)** | มีคำว่า `ADMIN` (เช่น `IT-ADMIN`, `ACC-ADMIN`) | ทุกสาขา, อนุมัติเอกสาร, Freeze/Unfreeze, ตั้งปีงบประมาณ, GL Actual Template, เห็นเอกสารทุกคน, ใช้งานได้แม้ระบบ Freeze |
+| **Executive View-Only** | `CHRO`, `CFO`, `COO` | ดูเอกสารและ Dashboard ทุกสาขา (สร้าง/แก้ไขไม่ได้) |
+| **District View-Only** | `DISTRICT MANAGER`, `DIRECTOR` | ดูเอกสารและ Dashboard เฉพาะสาขาใน `bank_sub_name` (สร้าง/แก้ไขไม่ได้) |
+| **Manager** | มีคำว่า `MANAGER` | จัดทำงบของตนเอง และเข้า Dashboard ได้ |
+| **Branch Officer / Back Office** | อื่น ๆ | จัดทำและแก้ไขเฉพาะเอกสารที่ตัวเองสร้าง ในสาขา/แผนกที่กำหนดใน `bank_sub_name` |
+| **TEMP (Frozen-Exempt)** | มีคำว่า `TEMP` (ไม่สนตัวพิมพ์ เช่น `IT-TEMP`) | สิทธิ์เหมือน Branch Officer แต่ **ยังเพิ่มงบและแก้ไข/ยกเลิกเอกสารของตนเองได้แม้ระบบ Freeze** (อนุมัติ, Freeze, เห็นเอกสารผู้อื่น ไม่ได้) บทบาท View-Only ไม่ได้รับข้อยกเว้นนี้ |
+
+**การเลือกสาขาตอนสร้างเอกสาร (จาก `bank_sub_name`):**
+- รหัสสาขาเดียว (เช่น `RY`): ใช้สาขานั้นอัตโนมัติ
+- หลายสาขา (เช่น `R8,R5`): ผู้ใช้ต้องเลือกสาขา และระบบตรวจสอบฝั่ง Server ว่าอยู่ในรายการที่ได้รับสิทธิ์
+- `BACK-<แผนก>`: ประทับสาขา `HO` และกำหนดแผนกตามรหัสที่ระบุ
+- Admin เลือกได้ทุกสาขา (รายการสาขา TLPH อ่านแบบ dynamic จาก `base_sub_branch`)
+
+**การมองเห็นเอกสารในหน้า Budget List:** Admin และ Executive เห็นทั้งหมด, District เห็นตามสาขาของตน, ผู้ใช้อื่นเห็นเฉพาะเอกสารที่ตนเองสร้าง (`create_eid`)
 
 ---
 
@@ -100,7 +114,7 @@ flowchart TD
 | 8 | **Car / Vehicle** | `Car` | `CAR-` | ยานพาหนะ (GL 61300013) |
 | 9 | **Renovate** | `Renovate` | `REN-` | งานต่อเติมและปรับปรุงสถานที่ (GL 61300008) |
 | 10 | **Software** | `Software` | `SW-` | ซอฟต์แวร์และระบบสารสนเทศ (GL 61300005) |
-| 11 | **Operating Expense** | `GlEntry` | `GLE-` | **ค่าใช้จ่ายดำเนินงาน:** แสดงและบันทึกเฉพาะรหัส GL ที่ขึ้นต้นด้วย `ค่าเสื่อม%` ทั้งหน้าสร้างงบและหน้าแก้ไขเอกสาร |
+| 11 | **Operating Expense** | `GlEntry` | `GLE-` | **ค่าใช้จ่ายดำเนินงาน:** **ตัดรหัส GL ที่ขึ้นต้นด้วย `ค่าเสื่อม%` ออกทั้งหมด** ทั้งหน้าสร้างงบ (`/add_gl_entry`) หน้าแก้ไขเอกสาร และ API `/api/general_ledgers` เพราะค่าเสื่อมราคาคำนวณจากฝั่ง Asset (ใช้ `BudgetService::getGeneralLedgersJson(null, null, 'ค่าเสื่อม')` โดยส่งเป็นพารามิเตอร์ตัวที่ 3 `$excludeNameStartswith` เสมอ) |
 | 12 | **Revenue Budget** | `Revenue` | `REV-` | **ประมาณการรายได้:** กรองเฉพาะรหัส GL หมวดรายได้ (ขึ้นต้นด้วย `รายได้%`) |
 | 13 | **Budget Plan (C03)** | `BudgetPlanItem` | `PLAN-` | แผนงบประมาณโครงการพิเศษรายปี |
 | 14 | **GL Actual Template** | `GlActualTemplate` | `GLACT-` | บันทึกตัวเลข P&L Actual ตามเค้าโครงมาตรฐาน 181 บรรทัด |
@@ -130,9 +144,13 @@ flowchart TD
 
 ## 6. กลไกควบคุมช่วงเวลางบประมาณ (Budget Freeze Control)
 
-- **ระบบ Freeze:** ผู้ดูแลระบบสามารถสั่งปิดการแก้ไขงบประมาณประจำปีได้ทันทีผ่าน Web UI
-- **การบังคับใช้:** ดำเนินการผ่าน Middleware `EnsureBudgetNotFrozen` ตรวจสอบทั้งหน้าสร้างเอกสารและ API แก้ไขเอกสาร
-- **ข้อยกเว้น:** ผู้ดูแลระบบและผู้ได้รับสิทธิ์พิเศษ (Privileged Users) ยังคงสามารถเข้าปรับปรุงข้อมูลฉุกเฉินได้
+- **ระบบ Freeze:** ผู้ดูแลระบบสามารถสั่งปิดการแก้ไขงบประมาณประจำปีได้ทันทีผ่าน Web UI (สถานะเก็บในตาราง `ebudget_system_settings`: `is_frozen`, `frozen_message`, `active_budget_year` และผู้สั่ง/วันเวลา)
+- **การบังคับใช้ (Server-side):** Middleware `EnsureBudgetNotFrozen` (alias `not_frozen`) บล็อกทุก request แบบ POST/PUT/PATCH/DELETE ของหน้าสร้างเอกสารทั้ง 14 ประเภท และ API แก้ไข/อนุมัติ/ยกเลิกเอกสาร ผู้ที่ถูกบล็อกจะได้ HTTP 403 (JSON) หรือ redirect พร้อมข้อความ Freeze
+- **การบังคับใช้ (UI):** เมนู Add Budget และปุ่ม Edit/Cancel ถูกซ่อนผ่านตัวแปร `can_add_budget` / `can_edit_own_documents` (`AppServiceProvider`) และ `data-frozen-exempt` ใน `budget_list.js` ทุกคนเห็นป้าย "ปิดงบประมาณชั่วคราว"
+- **ข้อยกเว้น:**
+  1. **Admin (Privileged):** ทำได้ทุกอย่าง รวมถึงอนุมัติ
+  2. **TEMP (`bank_account_note` มีคำว่า `TEMP`):** เพิ่มงบ และแก้ไข/ยกเลิกเอกสารที่ตนเองสร้างได้ ตัวเลือกสาขาเป็นไปตาม `bank_sub_name` ตามปกติ ส่วนการอนุมัติ (`api/document/approve/*`) ยังถูกบล็อก
+  3. การตรวจ "เฉพาะเอกสารของตนเอง" ทำใน `BudgetDocumentApiController` ทุกครั้ง ไม่พึ่ง UI
 
 ---
 
@@ -143,9 +161,39 @@ flowchart TD
 2. **Typography Stability & Zero Layout Shift:**
    - กำหนด `@font-face` ด้วย `font-display: block` ควบคู่กับ `<link rel="preload">` ช่วยป้องกันอาการฟอนต์หลุดบนการ Hard Reload (`Ctrl + F5`) และตัดปัญหา FOUT (Flash of Unstyled Text) ได้อย่างสมบูรณ์
 3. **Automated Testing Coverage:**
-   - ชุดทดสอบอัตโนมัติครบถ้วนทั้ง Unit Tests และ Feature Integration Tests (ตรวจสอบการสร้างเอกสาร, การบันทึกลง Database, API Contracts, และ Authentication)
+   - ชุดทดสอบอัตโนมัติ **105 เทสต์ (968 Assertions)** ทั้ง Unit Tests และ Feature Integration Tests (การสร้างเอกสาร, การบันทึกลง Database, API Contracts, Authentication, Freeze/TEMP, Dashboard, Diagnosis)
+   - เทสต์ที่แตะ `ebudget_system_settings` หรือสร้างเอกสารทดสอบต้องคืนค่าเดิมและลบข้อมูลทดสอบใน `try/finally` เสมอ และ **ไม่ควรรัน `php artisan test` บน Production** เพราะใช้ฐานข้อมูลจริง
 4. **Session Security & Inactivity Auto-Logout:**
    - เซสชันมีอายุการใช้งาน 1 ชั่วโมง (60 นาที) ตามมาตรฐานความปลอดภัย
    - ระบบตรวจจับความเคลื่อนไหว (User Activity Detection) กรองการสั่นของเซนเซอร์เมาส์ (Mouse Micro-Jitter Filter >= 10px) และรองรับการซิงค์ข้ามแท็บผ่าน `localStorage`
    - แจ้งเตือนล่วงหน้า 2 นาที (ที่นาทีที่ 58) ด้วยหน้าต่างนับถอยหลัง SweetAlert เพื่อให้ผู้ใช้งานกด "อยู่ในระบบต่อ" ได้ทันท่วงที
    - หากไม่มีการทำรายการจนครบ 1 ชั่วโมง หรือกรณีล็อกหน้าจอ/หลับไป ระบบจะทำ Auto-Logout ไปยังหน้า Login พร้อมแสดงหน้าต่าง SweetAlert แจ้งสาเหตุการออกจากระบบอย่างชัดเจน และรองรับการทดสอบทันใจด้วยพารามิเตอร์ `?test_idle=10` หรือฟังก์ชัน `window.__testIdlePopup()` ใน Console
+
+---
+
+## 8. สภาพแวดล้อมและนโยบาย Branch/Deploy (Environments)
+
+| สภาพแวดล้อม | โฟลเดอร์ / Repository | Branch | หมายเหตุ |
+| :--- | :--- | :--- | :--- |
+| **Development / UAT** | `c:\E-Budget - PHP` · `oat2535/E-Budget-PHP` | `main` (sync ไป `uat` สำหรับเซิร์ฟเวอร์ UAT) | UAT: `https://uat-e-budget.thonglorpet.com` พอร์ต `5890` |
+| **Production** | `c:\E-Budget_PRD_PHP` · `oat2535/E-Budget-PHP-Production` | `main` | Production: `https://e-budget.thonglorpet.com` พอร์ต `5895`; เมนู **Dashboard ถูกซ่อน** ชั่วคราว (`can_access_dashboard => false` ใน `AppServiceProvider` และคอมเมนต์เมนูใน `layouts/app.blade.php`) |
+
+**ข้อควรระวังเมื่อซิงก์ไฟล์ไป Production:** สองไฟล์ข้างต้นต่างจาก Dev โดยตั้งใจ ห้ามคัดลอกทับทั้งไฟล์ ให้ merge เฉพาะส่วนที่แก้
+
+**บนเซิร์ฟเวอร์ Production (`APP_ENV=production`)** หลังอัปเดตโค้ดให้รัน `php artisan config:cache`, `route:cache`, `view:cache` ส่วนบน Development ให้รัน `php artisan optimize:clear` และเปลี่ยน query string เวอร์ชันของ CSS/JS (เช่น `?v=YYYYMMDD_XX`) ทุกครั้งที่แก้ไฟล์ static
+
+**ข้อห้ามเรื่องฐานข้อมูล:** ห้ามแก้ไขหรือลบตารางเดิมใน `imedx_tlp_for_it` (schema `intra_tl`) และ `imedx_uat` (schema `public`)
+
+---
+
+## 9. สรุปการเปลี่ยนแปลงล่าสุด (Change Log: 20 พ.ย. – 2 ธ.ค. 2569)
+
+| วันที่ | การเปลี่ยนแปลง |
+| :---: | :--- |
+| **02 ธ.ค.** | **TEMP Frozen-Exempt:** ผู้ใช้ที่ `bank_account_note` มีคำว่า `TEMP` เพิ่มงบและแก้ไข/ยกเลิกเอกสารของตนเองได้ขณะระบบ Freeze (อนุมัติยังไม่ได้) เพิ่ม 6 เทสต์; ติดตั้ง skill `ask-matt` และกฎ Skill Routing ใน `AGENTS.md` |
+| **01 ธ.ค.** | ตัวเลือกสาขา TLPH ทั้งหมดอ่านแบบ dynamic จาก `base_sub_branch` |
+| **26–27 พ.ย.** | แก้ Badge/หัวข้อประเภทเอกสารใน modal รายละเอียด; แก้ Power Query ไม่ให้เกิดแถวซ้ำ (Cartesian) และคำนวณ Pivot ของ Position Adjustment ด้วยส่วนต่างเงินเดือนตาม `row_type`; เทสต์ VET ใช้ `try/finally` ป้องกันข้อมูลค้าง |
+| **24 พ.ย.** | **Expense ตัด GL `ค่าเสื่อม%` ออก** ทั้งหน้าสร้าง/แก้ไข/API; บังคับ `department_id = null` สำหรับเอกสารสาขา และล้างค่า `ACC` เดิม; บันทึกผู้แก้ไขในรายการที่เพิ่มใหม่ และใช้เวลา Bangkok; อัปเดต `auth_user.last_login` เป็น timestamp(0); เติมคอลัมน์ `auth_user` ที่จำเป็นเมื่อ login ครั้งแรก |
+| **22 พ.ย.** | ปลดระวาง Python Django ทั้งหมด; เพิ่ม `/dianosis` และ `/diagnosis` (ต้อง login); ปรับ Auto-Logout 60 นาที, ป้องกันเครื่องหลับ/ล็อกจอ และ `?test_idle=N` |
+| **21 พ.ย.** | Dashboard: ตัวกรอง Cost Center ตามสิทธิ์ `bank_sub_name`, TomSelect, ปรับความกว้างตัวเลือก, ปิด cache ของ response; Idle warning 2 นาทีก่อนหมดเวลา; ข้อความเมื่อสิทธิ์ iMedX ถูกเพิกถอน |
+| **20 พ.ย.** | ย้ายระบบเป็น PHP 8.3 & Laravel 13 บน FrankenPHP; แก้ Docker/Portainer/Caddy (`trusted_proxies`); ปรับ UI DataTables; ใช้ `font-display: block` กันฟอนต์หลุด; แก้ `status` not-null ตอนบันทึก/แก้ไขเอกสาร |
