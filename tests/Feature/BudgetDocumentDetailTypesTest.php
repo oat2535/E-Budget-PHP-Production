@@ -89,7 +89,7 @@ class BudgetDocumentDetailTypesTest extends TestCase
         $this->assertStringContainsString('id="modalSectionTitle"', $bladeContent, 'documentDetailModal must have id="modalSectionTitle" for dynamic title switching');
         $this->assertStringContainsString('id="adjModalDocType"', $bladeContent, 'adjustmentDetailModal must have id="adjModalDocType"');
         $this->assertStringContainsString('id="glatModalDocType"', $bladeContent, 'glatDocumentDetailModal must have id="glatModalDocType"');
-        $this->assertStringContainsString("budget_list.js') }}?v=20261126_01", $bladeContent, 'budget_list.js script tag must have bumped version query string');
+        $this->assertStringContainsString("budget_list.js') }}?v=20261202_01", $bladeContent, 'budget_list.js script tag must have bumped version query string');
 
         $jsPath = public_path('static/budget_app/js/budget_list.js');
         $this->assertFileExists($jsPath);

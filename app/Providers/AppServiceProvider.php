@@ -61,7 +61,8 @@ class AppServiceProvider extends ServiceProvider
 
             $settings = SystemSetting::loadSetting();
             $currentYear = (int) date('Y');
-            $canMutateWhenFrozen = $isPrivileged || ! (bool) $settings->is_frozen;
+            $isFrozenExempt = ! $isViewOnly && BudgetRoleService::isFrozenExemptUser($user, $request);
+            $canMutateWhenFrozen = $isPrivileged || $isFrozenExempt || ! (bool) $settings->is_frozen;
             $isAuthWritable = Auth::check() && ! $isViewOnly;
 
             $canEditOwnDocuments = $isAuthWritable && $canMutateWhenFrozen;
@@ -73,6 +74,7 @@ class AppServiceProvider extends ServiceProvider
                 'frozen_message' => $settings->frozen_message,
                 'active_budget_year' => (int) $settings->active_budget_year,
                 'is_privileged_user' => $isPrivileged,
+                'is_frozen_exempt_user' => $isFrozenExempt,
                 'is_executive_view_only' => $isExecutive,
                 'is_district_view_only' => $isDistrict,
                 'is_view_only' => $isViewOnly,

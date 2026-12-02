@@ -58,6 +58,7 @@ class User extends Authenticatable
     ];
 
     public ?bool $_is_admin_cached = null;
+    public ?bool $_is_frozen_exempt_cached = null;
     public ?string $bank_account_note = null;
     public ?string $bank_sub_name = null;
 

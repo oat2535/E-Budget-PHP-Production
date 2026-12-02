@@ -142,6 +142,7 @@ All models will explicitly define their table name and primary keys, maintaining
 2. **Permission & Role Resolver (`App\Services\BudgetRoleService`):**
    - **Privileged Admin (`is_admin`):** `emp.bank_account_note LIKE '%ADMIN'` (e.g. `IT-ADMIN`, `ACC-ADMIN`). Full access across all branches, freeze toggling, active year mutation.
    - **Manager (`is_manager`):** `emp.bank_account_note LIKE '%MANAGER%'`. Branch approval authority.
+   - **Frozen-Exempt (`TEMP`):** `emp.bank_account_note` contains `TEMP` (case-insensitive, e.g. `IT-TEMP`). While the system is frozen, may still add budgets (branch options from `emp.bank_sub_name`) and edit/cancel documents they created. Not privileged: cannot approve, toggle freeze or see other users' documents (`BudgetRoleService::isFrozenExemptUser`).
    - **Executive View-Only (`is_executive_view_only`):** `CHRO, CFO, COO`. Read-only visibility across all branches and categories.
    - **District View-Only (`is_district_view_only`):** `DISTRICT MANAGER, DIRECTOR`. Read-only across branches listed in `bank_sub_name`.
    - **Back-Office Staff (`BACK-<dept>`):** `bank_sub_name LIKE '%BACK%'` -> Stamps `base_branch_id = 'HO'`, department set to `<dept>`.

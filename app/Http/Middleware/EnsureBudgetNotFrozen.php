@@ -19,7 +19,13 @@ class EnsureBudgetNotFrozen
                 $user = $request->user();
                 $isPrivileged = BudgetRoleService::isPrivilegedUserAccount($user, $request);
 
-                if (! $isPrivileged) {
+                // TEMP users may add budgets and edit/cancel their own documents while frozen.
+                // Approval always stays privileged-only.
+                $isFrozenExempt = ! $isPrivileged
+                    && ! $request->is('api/document/approve/*')
+                    && BudgetRoleService::isFrozenExemptUser($user, $request);
+
+                if (! $isPrivileged && ! $isFrozenExempt) {
                     $msg = $settings->frozen_message ?: SystemSetting::DEFAULT_FROZEN_MESSAGE;
 
                     if ($request->expectsJson() || $request->is('api/*')) {

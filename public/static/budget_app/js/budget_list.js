@@ -388,10 +388,12 @@ const BudgetApp = (function() {
     const isPrivilegedUser = document.body.dataset.privileged === 'true';
     const isExecutiveViewOnly = document.body.dataset.executiveViewOnly === 'true';
     const isSystemFrozen = document.body.dataset.systemFrozen === 'true';
+    // TEMP users (bank_account_note contains TEMP) may still edit/cancel their own documents while frozen.
+    const isFrozenExempt = document.body.dataset.frozenExempt === 'true';
 
     function canMutateDocumentsClientSide() {
         if (isExecutiveViewOnly) return false;
-        if (isSystemFrozen && !isPrivilegedUser) return false;
+        if (isSystemFrozen && !isPrivilegedUser && !isFrozenExempt) return false;
         return true;
     }
 

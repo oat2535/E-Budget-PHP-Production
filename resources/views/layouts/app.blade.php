@@ -47,7 +47,7 @@
             }
         </style>
     </head>
-    <body class="nav-fixed" data-authenticated="{{ Auth::check() ? 'true' : 'false' }}" data-username="{{ Auth::user()->username ?? '' }}" data-privileged="{{ ($is_privileged_user ?? false) ? 'true' : 'false' }}" data-executive-view-only="{{ ($is_view_only ?? false) ? 'true' : 'false' }}" data-view-only="{{ ($is_view_only ?? false) ? 'true' : 'false' }}" data-idle-timeout-seconds="{{ $session_idle_timeout_seconds ?? '' }}" data-system-frozen="{{ ($system_frozen ?? false) ? 'true' : 'false' }}" data-active-budget-year="{{ $active_budget_year ?? '' }}" data-frozen-message="{{ $frozen_message ?? '' }}" data-toggle-freeze-url="{{ route('toggle_freeze') }}" data-set-year-url="{{ route('set_active_year') }}" data-csrf-token="{{ csrf_token() }}">
+    <body class="nav-fixed" data-authenticated="{{ Auth::check() ? 'true' : 'false' }}" data-username="{{ Auth::user()->username ?? '' }}" data-privileged="{{ ($is_privileged_user ?? false) ? 'true' : 'false' }}" data-executive-view-only="{{ ($is_view_only ?? false) ? 'true' : 'false' }}" data-view-only="{{ ($is_view_only ?? false) ? 'true' : 'false' }}" data-idle-timeout-seconds="{{ $session_idle_timeout_seconds ?? '' }}" data-system-frozen="{{ ($system_frozen ?? false) ? 'true' : 'false' }}" data-frozen-exempt="{{ ($is_frozen_exempt_user ?? false) ? 'true' : 'false' }}" data-active-budget-year="{{ $active_budget_year ?? '' }}" data-frozen-message="{{ $frozen_message ?? '' }}" data-toggle-freeze-url="{{ route('toggle_freeze') }}" data-set-year-url="{{ route('set_active_year') }}" data-csrf-token="{{ csrf_token() }}">
         <script>
             // Apply theme immediately to prevent flash
             (function() {

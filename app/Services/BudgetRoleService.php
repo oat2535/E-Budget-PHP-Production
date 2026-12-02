@@ -117,6 +117,57 @@ class BudgetRoleService
         return str_contains(strtoupper(trim($bankAccountNote)), 'MANAGER');
     }
 
+    /**
+     * TEMP role: bank_account_note contains "TEMP" (case-insensitive, equivalent to LIKE '%TEMP%').
+     */
+    public static function isTempRole(?string $bankAccountNote): bool
+    {
+        if (! $bankAccountNote) {
+            return false;
+        }
+        return str_contains(strtoupper(trim($bankAccountNote)), 'TEMP');
+    }
+
+    /**
+     * Users who may add budgets and edit/cancel their own documents while the system is frozen.
+     * Does NOT grant privileged (admin) powers such as approve, toggle freeze or all-branch access.
+     */
+    public static function isFrozenExemptUser(?User $user, ?Request $request = null): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        if ($user->_is_frozen_exempt_cached !== null) {
+            return $user->_is_frozen_exempt_cached;
+        }
+
+        $note = null;
+        $viewOnly = false;
+
+        if ($request && $request->hasSession()) {
+            $branchInfo = $request->session()->get('branch_info');
+            if (is_array($branchInfo) && array_key_exists('bank_account_note', $branchInfo)) {
+                $note = $branchInfo['bank_account_note'];
+                $viewOnly = (bool) ($branchInfo['is_view_only'] ?? false);
+            }
+        }
+
+        if ($note === null && ! empty($user->bank_account_note)) {
+            $note = $user->bank_account_note;
+        }
+
+        if ($note === null && trim((string) $user->username) !== '') {
+            $info = self::getBranchInfoFromImedx($user->username);
+            $note = $info['bank_account_note'] ?? null;
+            $viewOnly = (bool) ($info['is_view_only'] ?? false);
+        }
+
+        $viewOnly = $viewOnly || self::isViewOnlyRole($note);
+
+        return $user->_is_frozen_exempt_cached = ! $viewOnly && self::isTempRole($note);
+    }
+
     public static function getBranchInfoFromImedx(?string $username): array
     {
         $empty = [
